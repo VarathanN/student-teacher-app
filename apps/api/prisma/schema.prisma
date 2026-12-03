@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  TEACHER
+  STUDENT
+}
+
+enum DocumentStatus {
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum ActivityType {
+  QUIZ
+  FLASHCARDS
+  FACTS
+}
+
+enum ActivityStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model User {
+  id           String            @id @default(uuid()) @db.Uuid
+  name         String
+  email        String            @unique
+  passwordHash String
+  role         UserRole
+  createdAt    DateTime          @default(now())
+  classes      Class[]           @relation("TeacherClasses")
+  memberships  ClassStudent[]
+  progress     StudentProgress[]
+  streak       StudentStreak?
+  completions  LessonCompletion[]
+
+  @@map("users")
+}
+
+model Class {
+  id        String         @id @default(uuid()) @db.Uuid
+  name      String
+  subject   String
+  joinCode  String         @unique
+  teacherId String         @db.Uuid
+  createdAt DateTime       @default(now())
+  teacher   User           @relation("TeacherClasses", fields: [teacherId], references: [id], onDelete: Cascade)
+  students  ClassStudent[]
+  documents Document[]
+  lessons   Lesson[]
+
+  @@index([teacherId])
+  @@map("classes")
+}
+
+model ClassStudent {
+  classId   String   @db.Uuid
+  studentId String   @db.Uuid
+  joinedAt  DateTime @default(now())
+  class     Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([classId, studentId])
+  @@index([studentId])
+  @@map("class_students")
+}
+
+model Document {
+  id          String         @id @default(uuid()) @db.Uuid
+  classId     String         @db.Uuid
+  filename    String
+  storagePath String
+  pageCount   Int
+  status      DocumentStatus @default(PROCESSING)
+  createdAt   DateTime       @default(now())
+  class       Class          @relation(fields: [classId], references: [id], onDelete: Cascade)
+  chunks      DocumentChunk[]
+  lessons     Lesson[]
+
+  @@index([classId])
+  @@map("documents")
+}
+
+model DocumentChunk {
+  id         String               @id @default(uuid()) @db.Uuid
+  documentId String               @db.Uuid
+  content    String
+  pageNumber Int
+  embedding  Unsupported("vector(1536)")
+  document   Document             @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, pageNumber])
+  @@map("document_chunks")
+}
+
+model Lesson {
+  id        String     @id @default(uuid()) @db.Uuid
+  classId   String     @db.Uuid
+  documentId String    @db.Uuid
+  startPage Int
+  endPage   Int
+  date      DateTime   @default(now()) @db.Date
+  createdAt DateTime   @default(now())
+  class     Class      @relation(fields: [classId], references: [id], onDelete: Cascade)
+  document  Document   @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  activities Activity[]
+  completions LessonCompletion[]
+
+  @@index([classId, date])
+  @@map("lessons")
+}
+
+model Activity {
+  id        String         @id @default(uuid()) @db.Uuid
+  lessonId  String         @db.Uuid
+  type      ActivityType
+  status    ActivityStatus @default(DRAFT)
+  content   Json
+  createdAt DateTime       @default(now())
+  publishedAt DateTime?
+  lesson    Lesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  progress  StudentProgress[]
+
+  @@unique([lessonId, type])
+  @@map("activities")
+}
+
+model StudentProgress {
+  id          String   @id @default(uuid()) @db.Uuid
+  studentId   String   @db.Uuid
+  activityId  String   @db.Uuid
+  score       Int
+  activityDate DateTime @db.Date
+  completedAt DateTime @default(now())
+  student     User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  activity    Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, activityId])
+  @@index([studentId, completedAt])
+  @@map("student_progress")
+}
+
+model StudentStreak {
+  studentId        String   @id @db.Uuid
+  currentStreak    Int      @default(0)
+  longestStreak    Int      @default(0)
+  lastActivityDate DateTime? @db.Date
+  timezone         String   @default("UTC")
+  student          User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("student_streaks")
+}
+
+model LessonCompletion {
+  id          String   @id @default(uuid()) @db.Uuid
+  studentId   String   @db.Uuid
+  lessonId    String   @db.Uuid
+  bonusPoints Int      @default(0)
+  completedAt DateTime @default(now())
+  student     User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, lessonId])
+  @@map("lesson_completions")
+}

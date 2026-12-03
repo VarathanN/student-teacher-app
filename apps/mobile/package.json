@@ -1,0 +1,20 @@
+{
+  "name": "@daily-learning/mobile",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "expo": "~54.0.38",
+    "expo-document-picker": "~14.0.8",
+    "expo-status-bar": "~3.0.9",
+    "react": "19.1.0",
+    "react-native": "0.81.5"
+  },
+  "devDependencies": {
+    "@types/react": "~19.1.10",
+    "typescript": "~5.9.2"
+  }
+}

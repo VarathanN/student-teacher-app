@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Daily Learning",
+    "slug": "daily-learning",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#f4f7fb"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.dailylearning.poc"
+    }
+  }
+}
