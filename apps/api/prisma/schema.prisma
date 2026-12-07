@@ -94,7 +94,7 @@ model DocumentChunk {
   documentId String               @db.Uuid
   content    String
   pageNumber Int
-  embedding  Unsupported("vector(1536)")
+  embedding  Unsupported("vector(768)")
   document   Document             @relation(fields: [documentId], references: [id], onDelete: Cascade)
 
   @@index([documentId, pageNumber])

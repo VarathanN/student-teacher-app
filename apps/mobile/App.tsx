@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
+import { File } from "expo-file-system";
 import { StatusBar } from "expo-status-bar";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:3001";
@@ -169,13 +170,9 @@ export default function App() {
       copyToCacheDirectory: true,
     });
     if (picked.canceled) return;
-    const file = picked.assets[0];
+    const asset = picked.assets[0];
     const body = new FormData();
-    body.append("file", {
-      uri: file.uri,
-      name: file.name,
-      type: file.mimeType || "application/pdf",
-    } as unknown as Blob);
+    body.append("file", new File(asset.uri), asset.name);
     await request(`/classes/${activeClass.id}/documents`, token, { method: "POST", body });
     await loadDashboard(token!, "TEACHER");
     setMessage("PDF uploaded and indexed.");

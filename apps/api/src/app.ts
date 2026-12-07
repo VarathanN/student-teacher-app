@@ -1,4 +1,5 @@
 import express from "express";
+import { resolve } from "node:path";
 import cors from "cors";
 import { errorHandler } from "./errors.js";
 import authRoutes from "./routes/authRoutes.js";
@@ -18,6 +19,7 @@ app.use("/classes", classRoutes);
 app.use("/classes", documentRoutes);
 app.use("/", lessonRoutes);
 app.use("/student", studentRoutes);
+app.use(express.static(resolve(process.cwd(), "public")));
 app.use(errorHandler);
 
 export default app;

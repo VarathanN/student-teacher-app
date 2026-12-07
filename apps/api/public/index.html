@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f7fb" />
+    <title>Daily Learning</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Daily Learning home">
+        <span class="brand-mark">d</span>
+        <span>daily learning</span>
+      </a>
+      <span class="topbar-note">A little progress, every day.</span>
+    </header>
+
+    <main class="page">
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <section id="auth-view" class="auth-layout">
+        <div class="intro">
+          <p class="eyebrow">LEARN TOGETHER</p>
+          <h1>Make every lesson<br />a little more memorable.</h1>
+          <p class="intro-copy">
+            Turn class materials into bite-sized quizzes, flashcards, and facts.
+          </p>
+          <div class="feature-list">
+            <div><span class="feature-icon">01</span><span>Build from your lesson pages</span></div>
+            <div><span class="feature-icon">02</span><span>Share activities with your class</span></div>
+            <div><span class="feature-icon">03</span><span>Keep track of daily progress</span></div>
+          </div>
+        </div>
+
+        <section class="panel auth-panel">
+          <p class="eyebrow">YOUR LEARNING SPACE</p>
+          <h2 id="auth-title">Welcome back</h2>
+          <p id="auth-description" class="muted">Log in to continue to your classroom.</p>
+          <form id="auth-form" class="stack">
+            <div id="register-fields" class="stack" hidden>
+              <label>
+                Your name
+                <input name="name" autocomplete="name" maxlength="80" />
+              </label>
+              <label>
+                I’m joining as a
+                <select name="role">
+                  <option value="TEACHER">Teacher</option>
+                  <option value="STUDENT">Student</option>
+                </select>
+              </label>
+            </div>
+            <label>
+              Email
+              <input name="email" type="email" autocomplete="email" required />
+            </label>
+            <label>
+              Password
+              <input name="password" type="password" autocomplete="current-password" minlength="8" required />
+            </label>
+            <button id="auth-submit" class="button primary" type="submit">Log in</button>
+          </form>
+          <button id="auth-toggle" class="text-button" type="button">New here? Create an account</button>
+        </section>
+      </section>
+
+      <section id="dashboard-view" hidden>
+        <div class="dashboard-heading">
+          <div>
+            <p class="eyebrow">YOUR LEARNING SPACE</p>
+            <h1 id="greeting">Hello!</h1>
+            <p id="role-description" class="muted"></p>
+          </div>
+          <button id="logout" class="button secondary" type="button">Log out</button>
+        </div>
+        <div id="dashboard-content"></div>
+      </section>
+    </main>
+  </body>
+</html>

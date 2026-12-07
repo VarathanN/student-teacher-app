@@ -2,11 +2,14 @@ import OpenAI from "openai";
 import { ZodError } from "zod";
 import { openAiKey } from "./config.js";
 import {
-  generatedActivitiesSchema,
+  attachSourceEvidence,
   hasVerifiableEvidence,
+  parseModelActivities,
   type GeneratedActivities,
 } from "./activities.js";
 import { HttpError } from "./errors.js";
+
+const EMBEDDING_DIMENSIONS = 768;
 
 function client(): OpenAI {
   return new OpenAI({ apiKey: openAiKey() });
@@ -14,11 +17,18 @@ function client(): OpenAI {
 
 export async function embedTexts(texts: string[]): Promise<number[][]> {
   const response = await client().embeddings.create({
-    model: process.env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small",
+    model: process.env.OPENAI_EMBEDDING_MODEL || "nomic-embed-text",
     input: texts,
-    dimensions: 1536,
   });
-  return response.data.map(({ embedding }) => embedding);
+  const embeddings = response.data.map(({ embedding }) => embedding);
+  if (embeddings.some((embedding) => embedding.length !== EMBEDDING_DIMENSIONS)) {
+    throw new HttpError(
+      502,
+      `The embedding model must return ${EMBEDDING_DIMENSIONS}-dimension vectors. ` +
+        "Check OPENAI_EMBEDDING_MODEL and the database vector dimension.",
+    );
+  }
+  return embeddings;
 }
 
 export async function generateActivities(
@@ -27,19 +37,26 @@ export async function generateActivities(
 ): Promise<GeneratedActivities> {
   const source = pages.map(({ pageNumber, content }) => `[Page ${pageNumber}]\n${content}`).join("\n\n");
   const response = await client().chat.completions.create({
-    model: process.env.OPENAI_CHAT_MODEL || "gpt-4o-mini",
+    model: process.env.OPENAI_CHAT_MODEL || "qwen2.5:3b",
+    temperature: 0.1,
+    max_tokens: 3000,
     response_format: { type: "json_object" },
     messages: [
       {
         role: "system",
         content:
-          "Create learning activities using only the supplied source. Do not rely on outside knowledge. " +
-          "Every question, answer, flashcard, and fact must be directly supported by the source. " +
-          "For every item, include evidence as an exact quote copied from one cited source page. " +
-          "Cite the source page number(s) for every item. Return JSON with keys quiz, flashcards, and facts. " +
-          "quiz must contain exactly 5 objects with question, options (4 strings), correctIndex (0-3), " +
-          "explanation, sourcePages, evidence. flashcards must contain exactly 5 objects with front, back, " +
-          "sourcePages, evidence. facts must contain exactly 2 objects with fact, sourcePages, evidence.",
+          "Generate student activities using only the supplied lesson text. Return one JSON object with exactly " +
+          "these keys: quiz, flashcards, facts. Include exactly 5 quiz items, 5 flashcards, and 2 facts. " +
+          "For every item, sourcePages MUST be a JSON array of integer page numbers, like [10], never a string. " +
+          "Evidence MUST be a short, exact, uninterrupted quote copied from the cited page, with no paraphrase, " +
+          "explanation, or page label added. Every activity must be directly supported by that quote. " +
+          "Use this exact shape:\n" +
+          '{"quiz":[{"question":"...","options":["...","...","...","..."],"correctIndex":0,' +
+          '"explanation":"...","sourcePages":[10],"evidence":"exact source quote"}],' +
+          '"flashcards":[{"front":"...","back":"...","sourcePages":[10],"evidence":"exact source quote"}],' +
+          '"facts":[{"fact":"...","sourcePages":[10],"evidence":"exact source quote"}]}\n' +
+          "Repeat quiz and flashcard items to the required count. correctIndex is zero-based (0-3). " +
+          "Do not add markdown or any text outside the JSON object.",
       },
       {
         role: "user",
@@ -58,23 +75,18 @@ export async function generateActivities(
     throw new HttpError(502, "The AI provider returned invalid JSON; please generate the activities again.");
   }
 
-  let activities: GeneratedActivities;
+  let modelActivities;
   try {
-    activities = generatedActivitiesSchema.parse(parsed);
+    modelActivities = parseModelActivities(parsed);
   } catch (error) {
     if (error instanceof ZodError) {
       throw new HttpError(502, "The AI response did not match the activity format; please generate again.");
     }
     throw error;
   }
-  const allowedPages = new Set(pages.map(({ pageNumber }) => pageNumber));
-  const citedPages = [
-    ...activities.quiz.flatMap((item) => item.sourcePages),
-    ...activities.flashcards.flatMap((item) => item.sourcePages),
-    ...activities.facts.flatMap((item) => item.sourcePages),
-  ];
-  if (citedPages.some((page) => !allowedPages.has(page))) {
-    throw new HttpError(502, "The AI response cited pages outside the selected lesson source.");
+  const activities = attachSourceEvidence(modelActivities, pages);
+  if (!activities) {
+    throw new HttpError(502, "The AI response could not be grounded in the selected lesson pages.");
   }
   if (!hasVerifiableEvidence(activities, pages)) {
     throw new HttpError(502, "The AI response included evidence that was not quoted from the lesson source.");

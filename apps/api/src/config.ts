@@ -16,7 +16,7 @@ export function jwtSecret(): string {
 export function openAiKey(): string {
   const key = process.env.OPENAI_API_KEY;
   if (!key) {
-    throw new HttpError(503, "Configure OPENAI_API_KEY to enable document embeddings and activity generation.");
+    throw new HttpError(503, "Configure OPENAI_API_KEY (use 'ollama' for local Ollama) to enable AI features.");
   }
   return key;
 }

@@ -8,9 +8,9 @@
   "devDependencies": {
     "dotenv-cli": "^8.0.0",
     "pdf-lib": "^1.17.1",
-    "@types/react": "~19.1.10",
-    "react": "19.1.0",
-    "react-native": "0.81.5"
+    "@types/react": "~19.3.0",
+    "react": "19.3.0",
+    "react-native": "0.88.1"
   },
   "scripts": {
     "dev:api": "dotenv -e .env -- npm run dev --workspace @daily-learning/api",
@@ -23,5 +23,12 @@
     "db:migrate": "dotenv -e .env -- npm run db:migrate --workspace @daily-learning/api",
     "db:seed": "dotenv -e .env -- npm run db:seed --workspace @daily-learning/api",
     "sample:pdf": "node scripts/generate-sample-pdf.mjs"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "prisma@6.19.3": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.21.5": true
   }
 }
